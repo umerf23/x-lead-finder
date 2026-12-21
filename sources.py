@@ -81,6 +81,12 @@ def request_with_patience(url, headers, params, delay, retries, label):
             print("  Details:", error)
             return None
 
+        if response.status_code == 410 and url == TwitterApiSource.SEARCH_URL:
+            raise SourceError(
+                "TwitterAPI.io search has shut down (HTTP 410). Retrying "
+                "or changing the key won't help. Check data_source in "
+                "config.yaml before running again.")
+
         if response.status_code in (401, 403):
             raise SourceError(
                 "%s rejected your key. Open .env and check it is correct."
