@@ -99,8 +99,18 @@ without being opened.
 
 ## 2. Install
 
-You need Python 3.10 or newer, and two free API keys. Setup takes about
-five minutes. No developer help required.
+You need Python 3.10 or newer.
+
+> **Collection update.** [TwitterAPI.io](https://twitterapi.io/) shut down
+> on 2026-12-19. The default `twitterapi` source stops on HTTP 410 and
+> keeps the last checkpoint for the unfinished watchlist. The supplier
+> key, connection test and cost examples below are historical.
+>
+> To use the existing X recent search adapter in `collect.py`, set
+> `data_source: official_x` in `config.yaml` and put a separate
+> `X_BEARER_TOKEN` in `.env`. Review X charges, `cost_per_1000_posts`
+> and the daily cap first. This adapter looks back at most seven days.
+> It does not switch the query builder preview or `test_connection.py`.
 
 ### Step 1. Get your two keys first
 
@@ -245,7 +255,7 @@ from the Settings tab never touches the file-only settings.
 | `confirm_before_spending` | Settings tab | Asks you to confirm before any run that costs money |
 | `daily_post_cap` | `config.yaml` | Hard daily limit on posts bought, shared by every route |
 | `only_new_posts` | `config.yaml` | Asks only for posts newer than the last check |
-| `data_source` | `config.yaml` | `twitterapi` or `officialx`. Swap supplier without code changes |
+| `data_source` | `config.yaml` | `twitterapi` (retired default) or `official_x` for collection |
 | `watcher.poll_every_minutes` | `config.yaml` | How often unattended mode collects |
 | `watcher.digest_at` | `config.yaml` | What time the daily summary is sent |
 | `watcher.digest_min_score` | `config.yaml` | Lowest score worth putting in the digest |

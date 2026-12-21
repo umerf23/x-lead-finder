@@ -28,6 +28,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from unittest.mock import Mock, patch
 
 import collect
 import sources
@@ -123,6 +124,42 @@ class LedgerTestCase(unittest.TestCase):
             return None
         with open("data/spend.json", encoding="utf-8") as handle:
             return json.load(handle)
+
+
+class TestRetiredSearch(LedgerTestCase):
+
+    @patch("sources.requests.get")
+    def test_gone_stops_before_the_next_watchlist(self, get):
+        get.return_value = Mock(status_code=410, text="Gone")
+        config = config_with(["First", "Second"])
+        config["request_delay_seconds"] = 0
+
+        code = self.run_collection(sources.TwitterApiSource("test"), config)
+
+        self.assertEqual(code, 1)
+        get.assert_called_once()
+        self.assertEqual(spend.used_today(), 0)
+
+    @patch("sources.requests.get")
+    def test_gone_on_page_two_keeps_the_checkpoint_and_spend(self, get):
+        config = config_with(["First"])
+        config.update(request_delay_seconds=0, max_pages_per_watchlist=2,
+                      only_new_posts=True)
+        memory = {"watchlists": {"First": {"checked_at": 1700000000,
+                                           "query": "a OR b"}}}
+        collect.save_collect_state(memory)
+        posts, _ = FakeSource(1).fetch_page("", "", None, 0, 0)
+        page = Mock(status_code=200)
+        page.json.return_value = {"tweets": posts, "has_next_page": True,
+                                  "next_cursor": "more"}
+        get.side_effect = [page, Mock(status_code=410, text="Gone")]
+
+        code = self.run_collection(sources.TwitterApiSource("test"), config)
+
+        self.assertEqual(get.call_args.kwargs["params"]["cursor"], "more")
+        self.assertEqual(spend.used_today(), 1)
+        self.assertEqual(collect.load_collect_state(), memory)
+        self.assertEqual(code, 1)
 
 
 class TestSuccessfulRun(LedgerTestCase):
